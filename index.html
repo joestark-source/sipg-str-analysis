@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIPG STR Analysis — Ravi Dharnikota — July 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f2;color:#1a1a1a;min-height:100vh}
+:root{
+  --gold:#F4C810;--gold-dark:#b89400;--black:#0a0a0a;
+  --surface:#f5f5f2;--card:#ffffff;--border:#e2e2dc;
+  --text:#1a1a1a;--muted:#6b6b68;--light:#9b9b97;
+  --green:#16a34a;--green-bg:#f0fdf4;
+  --amber:#d97706;--amber-bg:#fffbeb;
+}
+.header{background:var(--black);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-s{width:36px;height:36px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#000;letter-spacing:-1px;flex-shrink:0}
+.logo-co{font-size:12px;font-weight:700;letter-spacing:2px;color:#fff;text-transform:uppercase}
+.logo-sub{font-size:10px;color:var(--gold);letter-spacing:0.5px;margin-top:1px}
+.report-tag{background:var(--gold);color:#000;font-size:10px;font-weight:700;padding:5px 14px;border-radius:20px;letter-spacing:1px;text-transform:uppercase}
+
+.prop-tabs{background:var(--black);display:flex;padding:0 32px;border-bottom:2px solid var(--gold)}
+.tab{padding:12px 24px;font-size:12px;font-weight:700;color:#666;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;letter-spacing:0.5px;transition:color 0.15s;white-space:nowrap}
+.tab:hover{color:#aaa}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+.panel{display:none;padding:28px 32px 48px;max-width:1100px;margin:0 auto}
+.panel.active{display:block}
+
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:start;margin-bottom:24px}
+.prop-name{font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px}
+.prop-addr{font-size:13px;color:var(--muted);margin-bottom:12px}
+.badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.badge{font-size:10px;font-weight:700;padding:4px 11px;border-radius:20px;letter-spacing:0.3px}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-gold{background:#fffbe6;color:var(--gold-dark)}
+.b-gray{background:#f0f0ec;color:var(--muted)}
+.specs{display:flex;gap:20px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.specs strong{color:var(--text);font-weight:700}
+.str-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--green);background:var(--green-bg);padding:4px 11px;border-radius:20px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+
+.kpis{display:grid;grid-template-columns:repeat(4,110px);gap:8px}
+.kpi{background:var(--black);border-radius:10px;padding:14px 12px;text-align:center}
+.kpi-val{font-size:20px;font-weight:800;color:var(--gold);line-height:1}
+.kpi-lbl{font-size:9px;color:#777;margin-top:5px;letter-spacing:0.5px;text-transform:uppercase}
+
+.sec{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin:22px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+.op-block{background:var(--black);border-radius:12px;padding:20px 22px;margin-bottom:12px}
+.op-lbl{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.op-lbl::after{content:'';flex:1;height:1px;background:#2a2a2a}
+.op-txt{color:#c5c5c0;font-size:13px;line-height:1.75}
+
+.amenity-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.am{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.am-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:5px}
+.am-why{font-size:11px;color:var(--muted);line-height:1.55}
+
+.intel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.intel-box{border-radius:10px;padding:14px 16px}
+.intel-love{background:#f0fdf4;border:1px solid #bbf7d0}
+.intel-watch{background:#fffbeb;border:1px solid #fde68a}
+.intel-lbl{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.intel-love .intel-lbl{color:var(--green)}
+.intel-watch .intel-lbl{color:var(--amber)}
+.intel-list{list-style:none}
+.intel-list li{font-size:12px;color:var(--text);padding:3px 0;display:flex;gap:7px;line-height:1.45}
+.intel-love .intel-list li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0}
+.intel-watch .intel-list li::before{content:'→';color:var(--amber);font-weight:700;flex-shrink:0}
+
+.reco-list{display:flex;flex-direction:column;gap:8px}
+.reco{background:#fffbe6;border:1px solid #f0d97a;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);line-height:1.55}
+.reco strong{color:var(--text);font-weight:700}
+
+.guest-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.guest{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center}
+.guest-ico{font-size:22px;margin-bottom:7px}
+.guest-type{font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px}
+.guest-desc{font-size:10px;color:var(--muted);line-height:1.4}
+
+.comp-list{display:flex;flex-direction:column;gap:8px}
+.comp{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:border-color 0.15s}
+.comp:hover{border-color:var(--gold)}
+.comp-head{display:grid;grid-template-columns:1fr auto auto auto auto auto;align-items:center;gap:14px;padding:12px 16px}
+.comp-n{font-size:12px;font-weight:700;color:var(--text)}
+.comp-m{font-size:10px;color:var(--muted);margin-top:1px}
+.cs{text-align:right}
+.cs-v{font-size:12px;font-weight:700;color:var(--text)}
+.cs-l{font-size:10px;color:var(--muted)}
+.sim{font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px}
+.sim-h{background:#f0fdf4;color:#15803d}
+.sim-m{background:#fffbeb;color:#b45309}
+.exp{font-size:11px;color:var(--muted);transition:transform 0.2s}
+.comp-detail{display:none;border-top:1px solid var(--border);padding:12px 16px;background:#fafaf8}
+.comp-detail.open{display:block}
+.cd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.cdl{font-size:10px;color:var(--muted);margin-bottom:2px}
+.cdv{font-size:13px;font-weight:700;color:var(--text)}
+.comp-btns{display:flex;gap:8px}
+.cbtn{font-size:11px;font-weight:700;padding:6px 14px;border-radius:7px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--text);transition:all 0.15s;text-decoration:none;display:inline-block}
+.cbtn:hover{border-color:var(--gold);color:var(--gold-dark)}
+.cbtn.primary{background:var(--gold);border-color:var(--gold);color:#000}
+.cbtn.primary:hover{background:var(--gold-dark);border-color:var(--gold-dark)}
+
+.reg-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.rdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.dg{background:var(--green)}
+.da{background:#f59e0b}
+.rl{color:var(--muted);min-width:170px;flex-shrink:0}
+.rv{font-weight:600;color:var(--text);line-height:1.4}
+
+.footer{background:var(--black);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;margin-top:32px}
+.fc{font-size:10px;color:#444}
+.ft{font-size:10px;color:var(--gold);font-style:italic}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-s">S</div>
+    <div>
+      <div class="logo-co">Stark Industries Property Group</div>
+      <div class="logo-sub">STR Market Analysis & Operator Assessment</div>
+    </div>
+  </div>
+  <div class="report-tag">Prepared for Ravi Dharnikota · July 2026</div>
+</div>
+
+<div class="prop-tabs">
+  <div class="tab active" onclick="sw(0)">4849 Whittlebury Dr</div>
+  <div class="tab" onclick="sw(1)">4133 Bradley Dr</div>
+  <div class="tab" onclick="sw(2)">1776 Muruntau Grv</div>
+</div>
+
+<!-- ========== PROPERTY 1: WHITTLEBURY ========== -->
+<div class="panel active" id="p0">
+  <div class="hero">
+    <div>
+      <div class="prop-name">4849 Whittlebury Dr</div>
+      <div class="prop-addr">Fort Wayne, IN 46818 · Asking $359,900</div>
+      <div class="badges">
+        <div class="str-pill"><div class="dot"></div>STRs Allowed</div>
+        <span class="badge b-gold">New Construction</span>
+        <span class="badge b-gray">3 bed · 2 bath · 3-car garage</span>
+      </div>
+      <div class="specs">
+        <span><strong>3</strong> bed</span>
+        <span><strong>2</strong> bath</span>
+        <span><strong>6</strong> guests</span>
+        <span><strong>Water views</strong></span>
+        <span><strong>3-car garage</strong></span>
+      </div>
+    </div>
+    <div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-val">$49.8K</div><div class="kpi-lbl">Proj. Revenue</div></div>
+        <div class="kpi"><div class="kpi-val">77%</div><div class="kpi-lbl">Occupancy</div></div>
+        <div class="kpi"><div class="kpi-val">$178</div><div class="kpi-lbl">ADR</div></div>
+        <div class="kpi"><div class="kpi-val">13.8%</div><div class="kpi-lbl">Proj. Yield</div></div>
+      </div>
+      <div style="margin-top:8px;text-align:right">
+        <a href="https://www.zillow.com/homedetails/4849-Whittlebury-Dr-Fort-Wayne-IN-46818/460885974_zpid/" target="_blank" class="cbtn" style="font-size:10px">View on Zillow ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Operator Assessment</div>
+  <div class="op-block">
+    <div class="op-lbl">First Impression</div>
+    <div class="op-txt">This new single-family home in Fort Wayne's 46818 submarket is a compelling STR candidate. The layout includes a great room with fireplace, an expansive kitchen with island, and a covered back patio with water views — all high-performing features in the short-term rental guest experience. The three-car garage is a standout differentiator in a suburban market where groups and families traveling together consistently flag parking as a deciding factor. Projected at $49.8K annually at 77% occupancy, the asset clears the performance bar I look for in this price range. The permit requirement, if applicable, is manageable and standard for this submarket — not a deal-breaker.</div>
+  </div>
+
+  <div class="sec">Key Amenities — Operator Analysis</div>
+  <div class="amenity-grid">
+    <div class="am"><div class="am-name">Three-Car Garage</div><div class="am-why">Consistent differentiator in Fort Wayne suburban markets. Larger traveling groups and families cite parking as a top booking factor — this directly expands the addressable guest pool and reduces friction at check-in.</div></div>
+    <div class="am"><div class="am-name">Fireplace in Great Room</div><div class="am-why">Drives premium ADR during Q4 and Q1 — Indiana winters are real. Comps with fireplaces consistently outperform on nightly rate in colder months. Year-round listing anchor, not a seasonal bonus.</div></div>
+    <div class="am"><div class="am-name">Expansive Kitchen with Island</div><div class="am-why">The #1 amenity separating family rentals from hotel alternatives. Guests booking 3+ nights almost always cook — this feature directly supports longer average stays and improves revenue efficiency.</div></div>
+    <div class="am"><div class="am-name">Covered Back Patio with Water Views</div><div class="am-why">Outdoor spaces are among the highest-reviewed amenity categories in STR guest feedback. Water views are a genuine differentiator — photographs well, drives 5-star reviews, anchors repeat bookings. Priority feature for photography at launch.</div></div>
+    <div class="am"><div class="am-name">New Construction</div><div class="am-why">Eliminates maintenance risk in years 1–3, allowing revenue to flow without unexpected capex events. Guests respond positively to new construction in reviews, which feeds listing rank on Airbnb and VRBO algorithms.</div></div>
+    <div class="am"><div class="am-name">Proximity to Shopping & Dining</div><div class="am-why">Location convenience is a recurring positive in comp set reviews for this submarket. Business travelers and families both cite access to local services as a key satisfaction driver — broad demand coverage.</div></div>
+  </div>
+
+  <div class="sec">Guest Intelligence — From Comparable Properties</div>
+  <div class="intel">
+    <div class="intel-box intel-love">
+      <div class="intel-lbl">What guests love</div>
+      <ul class="intel-list">
+        <li>Impeccably clean, well-maintained spaces</li>
+        <li>Great communication and host responsiveness</li>
+        <li>Spacious layouts accommodating families and groups</li>
+        <li>Well-stocked kitchens with thoughtful touches</li>
+        <li>Quiet neighborhoods — ideal for relaxation</li>
+      </ul>
+    </div>
+    <div class="intel-box intel-watch">
+      <div class="intel-lbl">Address at launch</div>
+      <ul class="intel-list">
+        <li>Inconsistent bedding and pull-out couch quality in comps — standardize to hotel grade</li>
+        <li>Floor and detail cleaning gaps in competitor properties — implement SIPG cleaning protocol from day one</li>
+        <li>Perceived value gaps where amenities don't match price — price correctly at launch</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">Amenity & Feature Recommendations</div>
+  <div class="reco-list">
+    <div class="reco"><strong>Washer & Dryer:</strong> 83% of top-performing nearby listings include this. Baseline expectation for stays of 3+ nights and directly impacts search filter visibility. Non-negotiable.</div>
+    <div class="reco"><strong>Dedicated Workspace:</strong> 83% of top performers offer this. Remote workers and business travelers add weekday bookings that family-only targeting misses — significant revenue upside.</div>
+    <div class="reco"><strong>Outdoor Furniture + Fire Pit on Covered Patio:</strong> 50% of comps feature outdoor furniture; 17% have a fire pit. Given the water view patio, upgrading this at launch converts a feature into a marquee photo and review driver — high-return investment.</div>
+    <div class="reco"><strong>Bedding & Sleep Quality Audit:</strong> Comp reviews flag bedding consistency as a recurring issue. Standardizing to hotel-grade bedding across all beds at launch eliminates a predictable vulnerability before the first guest checks in.</div>
+  </div>
+
+  <div class="sec">Primary Demand Segments</div>
+  <div class="guest-grid">
+    <div class="guest"><div class="guest-ico">👨‍👩‍👧‍👦</div><div class="guest-type">Families</div><div class="guest-desc">Spacious layout and well-stocked kitchen serve family travel needs directly</div></div>
+    <div class="guest"><div class="guest-ico">🎉</div><div class="guest-type">Groups</div><div class="guest-desc">3-car garage and open great room accommodate group getaways</div></div>
+    <div class="guest"><div class="guest-ico">🧘</div><div class="guest-type">Relaxation</div><div class="guest-desc">Quiet neighborhood, water views, and covered patio serve comfort seekers</div></div>
+    <div class="guest"><div class="guest-ico">💼</div><div class="guest-type">Business</div><div class="guest-desc">Proximity to services and workspace potential serve remote workers</div></div>
+  </div>
+
+  <div class="sec">Comp Set <span style="font-size:10px;color:var(--light);font-weight:400;text-transform:none;letter-spacing:0"> — click to expand · open listing in new tab</span></div>
+  <div class="comp-list">
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Beautiful 3 bedroom home, family neighborhood</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$65.6K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$251</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">74%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Top performer</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$65,600</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$251</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">74%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.99 (88)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/54030341" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+          <span class="cbtn">Ceiling comp — $251 ADR benchmark</span>
+        </div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Clean Home w/ Fenced Yard and Garage</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$35.6K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$122</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">80%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Floor comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$35,600</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$122</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">80%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.95 (41)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/1233460991498778869" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Rabus - GIANT Yard & Parking, Nature, Shopping</div><div class="comp-m">3 bed · 1 bath · 8 guests</div></div>
+        <div class="cs"><div class="cs-v">$55.2K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$200</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">76%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$55,200</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$200</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">76%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.92 (262)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/50728029" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Cozy — 3 Miles To ParkView — Cheerful 3 bedrooms</div><div class="comp-m">3 bed · 2.5 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$49.9K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$186</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">73%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$49,900</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$186</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">73%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.85 (185)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/52466869" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Badiac House</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$38.2K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$142</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">74%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Floor comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$38,200</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$142</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">74%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.74 (57)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/1111666704662054498" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Tranquil Fort Wayne Home — 7 Mi to Downtown</div><div class="comp-m">3 bed · 2 bath · 8 guests</div></div>
+        <div class="cs"><div class="cs-v">$54.4K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$181</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">82%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Demand leader</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$54,400</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$181</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">82%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">5.0 (69)</div></div>
+        </div>
+        <div class="comp-btns">
+          <a href="https://www.airbnb.com/rooms/1055828805023709757" target="_blank" class="cbtn primary">View on Airbnb ↗</a>
+          <span class="cbtn">82% occ — demand validation</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Regulatory Review</div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">STR Permitted</div><div class="rv">Confirmed — Fort Wayne 46818 submarket</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Comp Set Strength</div><div class="rv">High — 6 comparable active listings validate revenue projections</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Demand Profile</div><div class="rv">Broad — families, groups, business travelers, relaxation seekers. Diversified demand reduces seasonal risk.</div></div>
+</div>
+
+<!-- ========== PROPERTY 2: BRADLEY ========== -->
+<div class="panel" id="p1">
+  <div class="hero">
+    <div>
+      <div class="prop-name">4133 Bradley Dr</div>
+      <div class="prop-addr">Fort Wayne, IN 46818 · Asking $340,000</div>
+      <div class="badges">
+        <div class="str-pill"><div class="dot"></div>STRs Allowed</div>
+        <span class="badge b-gold">New Construction</span>
+        <span class="badge b-gray">4 bed · 3 bath · 8 guests</span>
+      </div>
+      <div class="specs">
+        <span><strong>4</strong> bed</span>
+        <span><strong>3</strong> bath</span>
+        <span><strong>8</strong> guests</span>
+        <span><strong>2,356</strong> sqft</span>
+        <span><strong>7,840 sqft lot</strong></span>
+      </div>
+    </div>
+    <div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-val">$49.8K</div><div class="kpi-lbl">Proj. Revenue</div></div>
+        <div class="kpi"><div class="kpi-val">70%</div><div class="kpi-lbl">Occupancy</div></div>
+        <div class="kpi"><div class="kpi-val">$194</div><div class="kpi-lbl">ADR</div></div>
+        <div class="kpi"><div class="kpi-val">14.6%</div><div class="kpi-lbl">Proj. Yield</div></div>
+      </div>
+      <div style="margin-top:8px;text-align:right">
+        <a href="https://www.zillow.com/homedetails/4133-Bradley-Dr-Fort-Wayne-IN-46818/338852765_zpid/" target="_blank" class="cbtn" style="font-size:10px">View on Zillow ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Operator Assessment</div>
+  <div class="op-block">
+    <div class="op-lbl">First Impression</div>
+    <div class="op-txt">4133 Bradley Drive is a newly constructed 4-bedroom, 3-bathroom home in Fort Wayne's 46818 submarket — the largest floor plan in this analysis at 2,356 sqft on a 7,840 sqft lot. What separates this property is its premium finish level: high-quality vinyl fencing, quartz countertops, and an enlarged concrete patio create a guest experience that photographs and reviews above its price point. Projected at $49.8K at 70% occupancy, it matches Whittlebury's revenue on fewer occupied nights — which means a higher ADR story and better per-booking profitability. The 4-bedroom configuration opens access to larger group bookings that 3-bedroom comps simply cannot accommodate. At $340K, this is the most square footage per dollar in the set.</div>
+  </div>
+
+  <div class="sec">Key Amenities — Operator Analysis</div>
+  <div class="amenity-grid">
+    <div class="am"><div class="am-name">High-Quality Vinyl Fence</div><div class="am-why">Privacy fencing is a consistent 5-star review driver, particularly for families with children and guests seeking a secluded outdoor experience. Eliminates a common objection in suburban rental searches.</div></div>
+    <div class="am"><div class="am-name">Quartz Countertops</div><div class="am-why">Premium kitchen finishes elevate the perceived value of the entire property. Guests who book based on kitchen quality tend to cook more meals, stay longer, and leave more detailed positive reviews — all of which feed listing rank.</div></div>
+    <div class="am"><div class="am-name">Enlarged Concrete Patio</div><div class="am-why">Outdoor entertaining space directly serves the group and family segments. A well-furnished patio at this size creates a natural gathering anchor that reduces guest cabin fever on multi-night stays.</div></div>
+    <div class="am"><div class="am-name">New Construction with Modern Upgrades</div><div class="am-why">Newer builds with modern finishes consistently outperform older inventory on review scores for cleanliness and condition — two of the most heavily weighted factors in Airbnb's ranking algorithm.</div></div>
+    <div class="am"><div class="am-name">4-Bedroom Configuration</div><div class="am-why">Opens the property to group bookings that 3-bedroom inventory cannot serve. Friend groups, extended family gatherings, and multi-family travel are high-value segments that book longer and pay more per night.</div></div>
+    <div class="am"><div class="am-name">Freshly Landscaped Yard</div><div class="am-why">Curb appeal in listing photos directly impacts click-through rate before a guest ever reads the description. A well-maintained exterior creates the first impression that earns the booking.</div></div>
+  </div>
+
+  <div class="sec">Guest Intelligence — From Comparable Properties</div>
+  <div class="intel">
+    <div class="intel-box intel-love">
+      <div class="intel-lbl">What guests love</div>
+      <ul class="intel-list">
+        <li>Spacious layouts accommodating families and larger groups</li>
+        <li>Well-equipped kitchens and spacious backyards</li>
+        <li>Clean and comfortable accommodations</li>
+        <li>Proximity to nature trails and outdoor activities</li>
+        <li>Family-friendly spaces including amenities for children</li>
+      </ul>
+    </div>
+    <div class="intel-box intel-watch">
+      <div class="intel-lbl">Address at launch</div>
+      <ul class="intel-list">
+        <li>Notable outliers in comp reviews regarding cleanliness and maintenance — SIPG protocol eliminates this from day one</li>
+        <li>Implement a thorough pre-stay inspection protocol to catch condition issues before guest arrival</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">Amenity & Feature Recommendations</div>
+  <div class="reco-list">
+    <div class="reco"><strong>Outdoor Furniture & Fire Pit:</strong> The enlarged concrete patio is underutilized without seating and a gathering element. A fire pit with outdoor seating transforms this into a marquee feature — directly upgrades ADR potential and review quality.</div>
+    <div class="reco"><strong>Washer & Dryer:</strong> Non-negotiable for a 4-bedroom property with 8-guest capacity. Longer-stay groups expect laundry access — absence is a booking filter killer on Airbnb and VRBO.</div>
+    <div class="reco"><strong>Dedicated Workspace:</strong> At 2,356 sqft there is room to configure a workspace without sacrificing sleeping arrangements. This unlocks the business traveler and remote worker segment for weekday bookings.</div>
+    <div class="reco"><strong>Children's Amenities:</strong> The family and group segments this property targets respond strongly to child-specific amenities — pack-n-play, high chair, outdoor toys. Low cost, high review impact.</div>
+  </div>
+
+  <div class="sec">Primary Demand Segments</div>
+  <div class="guest-grid">
+    <div class="guest"><div class="guest-ico">👨‍👩‍👧‍👦</div><div class="guest-type">Families</div><div class="guest-desc">4-bed layout and fenced yard are purpose-built for family travel needs</div></div>
+    <div class="guest"><div class="guest-ico">🎉</div><div class="guest-type">Groups</div><div class="guest-desc">8-guest capacity and patio space serve friend and group getaways</div></div>
+    <div class="guest"><div class="guest-ico">🌲</div><div class="guest-type">Outdoor</div><div class="guest-desc">Proximity to nature trails serves adventure and outdoor enthusiasts</div></div>
+    <div class="guest"><div class="guest-ico">🧘</div><div class="guest-type">Relaxation</div><div class="guest-desc">Clean modern spaces and quiet neighborhood serve comfort seekers</div></div>
+  </div>
+
+  <div class="sec">Comp Set <span style="font-size:10px;color:var(--light);font-weight:400;text-transform:none;letter-spacing:0"> — click to expand · open listing in new tab</span></div>
+  <div class="comp-list">
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Rabus - GIANT Yard & Parking, Nature, Shopping</div><div class="comp-m">3 bed · 1 bath · 8 guests</div></div>
+        <div class="cs"><div class="cs-v">$55.2K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$200</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">76%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$55,200</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$200</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">76%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.92 (262)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/50728029" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Northern Lights, beautiful home w gym, Dogs OK!</div><div class="comp-m">3 bed · 2.5 bath · 8 guests</div></div>
+        <div class="cs"><div class="cs-v">$39.7K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$185</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">58%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Lower occ.</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$39,700</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$185</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">58%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.81 (42)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/921625672700633376" target="_blank" class="cbtn primary">View on Airbnb ↗</a><span class="cbtn">Note: 58% occ — outlier, not benchmark</span></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Huntertown 4 Bed! Pets LOVE Fenced Yard & Garage</div><div class="comp-m">4 bed · 2.5 bath · 10 guests</div></div>
+        <div class="cs"><div class="cs-v">$63.0K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$233</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">70%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Ceiling comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$63,000</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$233</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">70%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.95 (22)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1400744702873182740" target="_blank" class="cbtn primary">View on Airbnb ↗</a><span class="cbtn">4-bed ceiling — $233 ADR benchmark</span></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">The Grand — Large Quiet Home in Northern Fort Wayne</div><div class="comp-m">3 bed · 2.5 bath · 10 guests</div></div>
+        <div class="cs"><div class="cs-v">$41.3K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$153</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">74%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$41,300</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$153</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">74%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.91 (34)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1296627164288423845" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Regulatory Review</div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">STR Permitted</div><div class="rv">Confirmed — Fort Wayne 46818 submarket</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Comp Set Strength</div><div class="rv">4 comparable listings — 4-bed ceiling comp shows $63K/$233 ADR performance potential</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Demand Profile</div><div class="rv">Family and group focused — 4-bedroom configuration opens larger group segment unavailable to 3-bed comps</div></div>
+</div>
+
+<!-- ========== PROPERTY 3: MURUNTAU ========== -->
+<div class="panel" id="p2">
+  <div class="hero">
+    <div>
+      <div class="prop-name">1776 Muruntau Grv</div>
+      <div class="prop-addr">Fort Wayne, IN 46845 · Asking $378,000</div>
+      <div class="badges">
+        <div class="str-pill"><div class="dot"></div>STRs Allowed</div>
+        <span class="badge b-gold">EV Charging Station</span>
+        <span class="badge b-gray">3 bed · 2 bath · 6 guests</span>
+      </div>
+      <div class="specs">
+        <span><strong>3</strong> bed</span>
+        <span><strong>2</strong> bath</span>
+        <span><strong>6</strong> guests</span>
+        <span><strong>1,763</strong> sqft</span>
+        <span><strong>13,068 sqft lot</strong></span>
+      </div>
+    </div>
+    <div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-val">$45.5K</div><div class="kpi-lbl">Proj. Revenue</div></div>
+        <div class="kpi"><div class="kpi-val">76%</div><div class="kpi-lbl">Occupancy</div></div>
+        <div class="kpi"><div class="kpi-val">$163</div><div class="kpi-lbl">ADR</div></div>
+        <div class="kpi"><div class="kpi-val">12.0%</div><div class="kpi-lbl">Proj. Yield</div></div>
+      </div>
+      <div style="margin-top:8px;text-align:right">
+        <a href="https://www.zillow.com/homedetails/1776-Muruntau-Grv-Fort-Wayne-IN-46845/447506977_zpid/" target="_blank" class="cbtn" style="font-size:10px">View on Zillow ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Operator Assessment</div>
+  <div class="op-block">
+    <div class="op-lbl">First Impression</div>
+    <div class="op-txt">1776 Muruntau Grv is the most distinctive property in this analysis — not because it has the highest projected revenue, but because it has the most differentiated amenity profile. An EV charging station, screened-in porch, bonus room, and a 13,068 sqft lot create a combination no other property in this set can match. At $45.5K projected annually, it sits $4K below Whittlebury on the same 3-bed/2-bath footprint — but the 46845 submarket is a strong performer with demonstrated demand. The larger lot and outdoor space create real upside through the amenity additions I recommend below. The yield at 12.0% is the lowest of the three, reflecting the higher asking price — that math needs to work in Ravi's acquisition model before this property becomes the recommendation.</div>
+  </div>
+
+  <div class="sec">Key Amenities — Operator Analysis</div>
+  <div class="amenity-grid">
+    <div class="am"><div class="am-name">Electric Vehicle Charging Station</div><div class="am-why">A genuine differentiator — only a small fraction of Fort Wayne STR inventory offers EV charging. This is a growing guest segment and a booking filter on Airbnb. It expands the addressable audience and supports premium ADR positioning as EV adoption accelerates.</div></div>
+    <div class="am"><div class="am-name">Screened-In Porch</div><div class="am-why">A screened outdoor space is highly valued in Indiana summers where bugs are a real factor. This extends the usable outdoor season by 2–3 months compared to properties without enclosure — directly supports spring and fall occupancy.</div></div>
+    <div class="am"><div class="am-name">Open-Concept Layout</div><div class="am-why">Facilitates social interaction and creates a spacious feel that photographs larger than the square footage suggests. Open layouts consistently outperform compartmentalized floor plans in short-term rental guest satisfaction scores.</div></div>
+    <div class="am"><div class="am-name">Fully Fenced Backyard</div><div class="am-why">Pet-friendly positioning is one of the highest-revenue unlocks in the STR market. A fenced yard enables a pet fee of $75–$150 per stay, adds a booking filter advantage on Airbnb, and expands the guest pool to the large pet-traveling segment.</div></div>
+    <div class="am"><div class="am-name">Bonus Room</div><div class="am-why">Versatility is underrated in STR configuration. A bonus room can serve as a 4th sleeping space, a dedicated workspace, a playroom, or a home theater depending on target segment — providing flexibility to optimize for different booking types seasonally.</div></div>
+    <div class="am"><div class="am-name">Cozy Fireplace</div><div class="am-why">Same as the Whittlebury analysis — Indiana winters drive measurable ADR premiums for properties with fireplaces. Combined with the screened porch, this property has strong year-round seasonal appeal across all weather conditions.</div></div>
+  </div>
+
+  <div class="sec">Guest Intelligence — From Comparable Properties</div>
+  <div class="intel">
+    <div class="intel-box intel-love">
+      <div class="intel-lbl">What guests love</div>
+      <ul class="intel-list">
+        <li>Clean and well-maintained properties</li>
+        <li>Spacious layouts suitable for families and groups</li>
+        <li>Well-stocked kitchens with unique cooking items</li>
+        <li>Responsive and friendly hosts</li>
+        <li>Quiet neighborhoods with little traffic</li>
+      </ul>
+    </div>
+    <div class="intel-box intel-watch">
+      <div class="intel-lbl">Address at launch</div>
+      <ul class="intel-list">
+        <li>Inconsistent cleanliness on walls and floors in comp properties — SIPG cleaning protocol addresses this from day one</li>
+        <li>Communication clarity issues in comp reviews — SIPG automated messaging and SOPs eliminate this category entirely</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec">Amenity & Feature Recommendations</div>
+  <div class="reco-list">
+    <div class="reco"><strong>Dedicated Workspace:</strong> 71% of nearby top performers offer this. The bonus room is the natural home for a workspace configuration — minimal investment, maximum demand expansion into the remote work and business travel segments.</div>
+    <div class="reco"><strong>Outdoor Furniture in Backyard:</strong> 57% of nearby comps feature outdoor seating. A 13,068 sqft lot with a fully fenced yard and no outdoor furniture is a missed opportunity — this is the property's biggest untapped revenue lever.</div>
+    <div class="reco"><strong>Fire Pit:</strong> 29% of nearby listings include one. On a lot this size with a screened porch already present, a fire pit creates a natural second outdoor gathering zone — drives group bookings and 5-star outdoor reviews.</div>
+    <div class="reco"><strong>Pet-Friendly Positioning:</strong> The fenced yard is built for this. Charging a pet fee of $100–$150 per stay adds meaningful incremental revenue and opens one of the highest-demand booking filters on Airbnb. Recommend pursuing this from listing day one.</div>
+  </div>
+
+  <div class="sec">Primary Demand Segments</div>
+  <div class="guest-grid">
+    <div class="guest"><div class="guest-ico">👨‍👩‍👧‍👦</div><div class="guest-type">Families</div><div class="guest-desc">Spacious layout, fenced yard, and well-stocked kitchen serve family needs</div></div>
+    <div class="guest"><div class="guest-ico">🎉</div><div class="guest-type">Groups</div><div class="guest-desc">Clean comfortable spaces and outdoor areas support group bonding</div></div>
+    <div class="guest"><div class="guest-ico">💼</div><div class="guest-type">Business</div><div class="guest-desc">Quiet neighborhood, EV charging, and bonus workspace serve remote workers</div></div>
+    <div class="guest"><div class="guest-ico">🧘</div><div class="guest-type">Relaxation</div><div class="guest-desc">Screened porch, fireplace, and peaceful setting serve comfort seekers</div></div>
+  </div>
+
+  <div class="sec">Comp Set <span style="font-size:10px;color:var(--light);font-weight:400;text-transform:none;letter-spacing:0"> — click to expand · open listing in new tab</span></div>
+  <div class="comp-list">
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Beautiful 3 bedroom home, family neighborhood</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$65.6K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$251</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">74%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Ceiling comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$65,600</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$251</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">74%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.99 (88)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/54030341" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">【 A MUST STAY! 】Running Rivulet!</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$43.7K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$158</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">76%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$43,700</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$158</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">76%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.88 (17)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1316166998331329621" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Cozy — 3 Miles To ParkView — Cheerful 3 bedrooms</div><div class="comp-m">3 bed · 2.5 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$49.9K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$186</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">73%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Strong</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$49,900</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$186</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">73%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.85 (185)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/52466869" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Stylish Ranch! TV's, 3 Bed, 2 Bath, Nice Area!</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$47.0K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$161</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">80%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-h">Demand leader</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$47,000</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$161</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">80%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.83 (207)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/51787958" target="_blank" class="cbtn primary">View on Airbnb ↗</a><span class="cbtn">80% occ — demand validation</span></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Badiac House</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$38.2K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$142</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">74%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Floor comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$38,200</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$142</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">74%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.74 (57)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1111666704662054498" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Modern villa near Salomon Farm & Pufferbelly Trail</div><div class="comp-m">2 bed · 2.5 bath · 4 guests</div></div>
+        <div class="cs"><div class="cs-v">$38.2K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$159</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">72%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Smaller unit</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$38,200</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$159</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">72%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">5.0 (40)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1003233712768559021" target="_blank" class="cbtn primary">View on Airbnb ↗</a><span class="cbtn">2-bed — note smaller unit</span></div>
+      </div>
+    </div>
+    <div class="comp" onclick="tc(this)">
+      <div class="comp-head">
+        <div><div class="comp-n">Clean Home w/ Fenced Yard and Garage</div><div class="comp-m">3 bed · 2 bath · 6 guests</div></div>
+        <div class="cs"><div class="cs-v">$35.6K</div><div class="cs-l">Revenue</div></div>
+        <div class="cs"><div class="cs-v">$122</div><div class="cs-l">ADR</div></div>
+        <div class="cs"><div class="cs-v">80%</div><div class="cs-l">Occ.</div></div>
+        <span class="sim sim-m">Floor comp</span>
+        <span class="exp">▼</span>
+      </div>
+      <div class="comp-detail">
+        <div class="cd-grid">
+          <div><div class="cdl">Revenue potential</div><div class="cdv">$35,600</div></div>
+          <div><div class="cdl">ADR</div><div class="cdv">$122</div></div>
+          <div><div class="cdl">Occupancy</div><div class="cdv">80%</div></div>
+          <div><div class="cdl">Reviews</div><div class="cdv">4.95 (41)</div></div>
+        </div>
+        <div class="comp-btns"><a href="https://www.airbnb.com/rooms/1233460991498778869" target="_blank" class="cbtn primary">View on Airbnb ↗</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Regulatory Review</div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">STR Permitted</div><div class="rv">Confirmed — Fort Wayne 46845 submarket</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Comp Set Strength</div><div class="rv">7 comparable listings — strong market depth in 46845, ceiling comp shows $65.6K/$251 ADR potential</div></div>
+  <div class="reg-row"><div class="rdot da"></div><div class="rl">Acquisition Price</div><div class="rv">At $378K this is the highest asking price of the three — yield math at 12.0% should be modeled carefully against Ravi's financing terms before selection</div></div>
+  <div class="reg-row"><div class="rdot dg"></div><div class="rl">Demand Profile</div><div class="rv">Broad — families, groups, business travelers, relaxation seekers. EV charging opens additional eco-conscious and business traveler segment.</div></div>
+</div>
+
+<div class="footer">
+  <div class="fc">Stark Industries Property Group LLC · Fort Wayne, IN · starkindustriespropertygroup.com · Confidential — Prepared for Ravi Dharnikota · July 2026</div>
+  <div class="ft">"Maximized Revenue. Hassle-Free Hosting. Unmatched Hospitality."</div>
+</div>
+
+<script>
+function sw(i){
+  document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',i===j));
+  document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('active',i===j));
+  window.scrollTo(0,0);
+}
+function tc(el){
+  const d=el.querySelector('.comp-detail');
+  const e=el.querySelector('.exp');
+  const open=d.classList.toggle('open');
+  e.style.transform=open?'rotate(180deg)':'';
+}
+</script>
+</body>
+</html>
